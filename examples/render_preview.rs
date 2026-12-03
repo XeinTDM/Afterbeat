@@ -144,28 +144,54 @@ fn main() {
                     app.set_route_index(app.get_route_index() + direction);
                 });
                 settle();
-                click(350.0, 263.0);
-                let before = app.get_route_index();
-                assert!((0..63).contains(&before));
-                window.dispatch_event(WindowEvent::KeyPressed {
-                    text: Key::Alt.into(),
-                });
-                window.dispatch_event(WindowEvent::KeyPressed {
-                    text: Key::DownArrow.into(),
-                });
-                window.dispatch_event(WindowEvent::KeyReleased {
-                    text: Key::DownArrow.into(),
-                });
-                window.dispatch_event(WindowEvent::KeyReleased {
-                    text: Key::Alt.into(),
-                });
+                let key_event = |key: Key, pressed| {
+                    let text = key.into();
+                    window.dispatch_event(if pressed {
+                        WindowEvent::KeyPressed { text }
+                    } else {
+                        WindowEvent::KeyReleased { text }
+                    });
+                };
+                let press = |key| {
+                    key_event(key, true);
+                    key_event(key, false);
+                };
+                // Give the list focus through Tab navigation, not a screen coordinate.
+                // Only the route list handles Home by selecting the first route step.
+                for _ in 0..32 {
+                    press(Key::Tab);
+                    settle();
+                    press(Key::Home);
+                    if app.get_route_index() == 0 {
+                        break;
+                    }
+                }
                 assert_eq!(
-                    received.get(),
-                    1,
-                    "Alt+Down must request a move instead of selecting another row."
+                    app.get_route_index(),
+                    0,
+                    "Tab must reach the route list, where Home selects the first step."
                 );
-                assert_eq!(app.get_route_index(), before + 1);
-                assert_eq!(app.get_route_position(), (before + 2).to_string());
+                app.set_route_index(59);
+                settle();
+                press(Key::DownArrow);
+                assert_eq!(received.get(), 0, "Down alone must not request a move.");
+                assert_eq!(app.get_route_index(), 60);
+
+                for (key, direction, position) in [(Key::DownArrow, 1, 62), (Key::UpArrow, -1, 61)]
+                {
+                    received.set(0);
+                    key_event(Key::Alt, true);
+                    press(key);
+                    key_event(Key::Alt, false);
+                    assert_eq!(
+                        received.get(),
+                        direction,
+                        "Alt+Arrow must request a move instead of selecting another row."
+                    );
+                    assert_eq!(app.get_route_index(), position - 1);
+                    settle();
+                    assert_eq!(app.get_route_position(), position.to_string());
+                }
                 println!(
                     "Keyboard route reordering preserves selection and updates the one-based position"
                 );
