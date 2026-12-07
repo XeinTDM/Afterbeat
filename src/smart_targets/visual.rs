@@ -89,7 +89,7 @@ impl Automation {
             if [UIA_EditControlTypeId, UIA_ComboBoxControlTypeId].contains(&role(&element).ok()?) {
                 return None;
             }
-            target_name = unsafe { element.CurrentName() }.ok()?.to_string();
+            target_name = unsafe { element.CurrentName() }.ok()?.display().to_string();
             element_region(&element)?
         } else {
             Region::centered(point, scale(Point { x: 48, y: 28 }, dpi)?)
@@ -115,7 +115,7 @@ impl Automation {
             {
                 continue;
             }
-            let name = unsafe { element.CurrentName() }.ok()?.to_string();
+            let name = unsafe { element.CurrentName() }.ok()?.display().to_string();
             if name.trim().is_empty()
                 || name == target_name
                 || unsafe { element.CurrentIsPassword() }.ok()?.as_bool()
