@@ -525,6 +525,7 @@ impl Automation {
                         .ok_or("The control has no accessible identity.")?;
                     let name = unsafe { element.CurrentName() }
                         .map_err(|_| "Could not read the target name.")?
+                        .display()
                         .to_string();
                     (
                         Some(control),
@@ -603,6 +604,7 @@ impl Automation {
             .ok_or("This control has no accessible name or automation ID.")?;
         let name = unsafe { element.CurrentName() }
             .map_err(describe)?
+            .display()
             .to_string();
         let label = if name.trim().is_empty() {
             match &control.identity {
@@ -949,14 +951,14 @@ fn control_identity(
 ) -> windows::core::Result<Option<ControlIdentity>> {
     unsafe {
         let role = role(element)?.0;
-        let id = element.CurrentAutomationId()?.to_string();
+        let id = element.CurrentAutomationId()?.display().to_string();
         if !id.trim().is_empty() {
             return Ok(Some(ControlIdentity {
                 role,
                 identity: Identity::AutomationId(id),
             }));
         }
-        let name = element.CurrentName()?.to_string();
+        let name = element.CurrentName()?.display().to_string();
         Ok((!name.trim().is_empty()).then_some(ControlIdentity {
             role,
             identity: Identity::Name(name),
